@@ -13,8 +13,21 @@
     nixpkgs,
     treefmt,
   }: let
+    # Flask-WTF requires WTForms 3.3, which nixpkgs ships as a separate package.
+    python3 = pkgs: let
+      self = pkgs.python3.override {
+        inherit self;
+        packageOverrides = _final: prev: {
+          wtforms = prev.wtforms_3_3;
+        };
+      };
+    in
+      self;
+
     overlay = final: prev: {
       router-dash = prev.callPackage ./package.nix {
+        python3 = python3 prev;
+        python3Packages = (python3 prev).pkgs;
         src = nixpkgs.lib.fileset.toSource {
           root = ./.;
           fileset = nixpkgs.lib.fileset.unions [
@@ -80,10 +93,10 @@
         # excluded from Python environments.  ignoreCollisions resolves
         # the conflict between the package's gunicorn wrapper and the
         # propagated gunicorn package.
-        pythonEnv = pkgs.python3.buildEnv.override {
+        pythonEnv = (python3 pkgs).buildEnv.override {
           ignoreCollisions = true;
           extraLibs =
-            (with pkgs.python3Packages; [
+            (with (python3 pkgs).pkgs; [
               authlib
               click
               flask
@@ -98,7 +111,7 @@
               systemd-python
               ty
             ])
-            ++ [(pkgs.python3Packages.toPythonModule pkgs.router-dash)];
+            ++ [((python3 pkgs).pkgs.toPythonModule pkgs.router-dash)];
         };
       in {
         default = pkgs.mkShell {
