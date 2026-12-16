@@ -129,14 +129,15 @@
       in {
         inherit (pkgs) router-dash;
 
-        formatting = ((treefmt.lib.evalModule pkgs (nixpkgs.lib.recursiveUpdate treefmtSettings
-          {
-            programs.ruff-check.enable = true;
-          }))
+        formatting =
+          ((treefmt.lib.evalModule pkgs (nixpkgs.lib.recursiveUpdate treefmtSettings
+              {
+                programs.ruff-check.enable = true;
+              }))
           .config
           .build
           .check)
-        self;
+          self;
 
         nixos-basic = pkgs.callPackage ./nixos/tests/basic.nix {inherit self;};
       }
